@@ -25,6 +25,9 @@ export interface Song {
  * Each song is simplified to its main loop, not the full arrangement — enough
  * to solo over, not a transcription. Chords are stored as scale degrees, so a
  * song transposes if you change its root.
+ *
+ * Not shown in the app at the moment: the Songs page plays full-form charts from
+ * steelyDan.ts, and these are kept as the starting point for the other artists.
  */
 export const SONGS: readonly Song[] = [
   {
@@ -225,12 +228,6 @@ export const SONGS: readonly Song[] = [
     root: 'A', scaleName: 'Natural Minor (Aeolian)', genre: 'Classic rock', bpm: 84,
     chords: [{ degree: 0 }, { degree: 6 }, { degree: 5 }],
     note: 'The solo section only — a descending i–VII–VI, three bars, so the loop is an odd length. Page builds the whole solo from A minor pentatonic; the interest is in phrasing and repetition, not new notes.',
-  },
-  {
-    title: 'Do It Again', artist: 'Steely Dan',
-    root: 'B', scaleName: 'Natural Minor (Aeolian)', genre: 'Jazz rock', bpm: 100,
-    chords: [{ degree: 0, quality: 'minor7' }, { degree: 3, quality: 'minor7' }],
-    note: 'Reduced to the two-chord modal vamp the tune sits on. Most Steely Dan needs altered dominants and mid-song key changes that this backing engine cannot express — this one works because it barely moves. Dorian colour over the vamp rather than straight minor pentatonic gets you closer to the record.',
   },
 ]
 

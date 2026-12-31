@@ -37,22 +37,17 @@ export default function BackingTrackPanel({
   const active = TEMPO_PRESETS.find(p => bpmFor(p.factor) === bpm)?.value ?? null
 
   return (
-    <div className="shrink-0 border-t border-stone-200/10 pt-4">
-      <div className={`p-3.5 rounded-xl transition-all duration-200 space-y-3
-        ${isPlaying
-          ? 'bg-sun-500/10 border border-sun-500/30'
-          : 'bg-sun-500/5 border border-sun-500/15 hover:border-sun-500/25'
-        }`}
-      >
+    <div className="shrink-0 border-t border-plate-line pt-4">
+      <div className="space-y-3">
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-[11px] font-semibold text-stone-500 tracking-[0.08em] uppercase">
+            <p className="label">
               Backing track
             </p>
             {currentChordName && (
               <p
                 aria-live="polite"
-                className="font-mono text-sm font-bold text-sun-400 mt-0.5 tabular-nums"
+                className="text-sm font-bold mt-0.5"
               >
                 {currentChordName}
               </p>
@@ -64,10 +59,7 @@ export default function BackingTrackPanel({
             title="Space"
             aria-label={isLoading ? 'Loading backing track' : isPlaying ? 'Stop backing track' : 'Play backing track'}
             aria-pressed={isPlaying}
-            className={`w-10 h-10 rounded-full shrink-0 flex items-center justify-center
-              transition-all duration-150 active:scale-95 disabled:opacity-50 disabled:cursor-wait
-              focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terra-500 focus-visible:ring-offset-2 focus-visible:ring-offset-stone-950
-              ${isPlaying ? 'bg-terra-600 text-stone-200' : 'bg-terra-500 text-stone-200 hover:bg-terra-400'}`}
+            className={`key key-signal w-12 h-11 shrink-0 flex items-center justify-center ${isPlaying ? 'key-down' : ''}`}
           >
             <span aria-hidden="true" className="text-[13px] leading-none">
               {isLoading ? '…' : isPlaying ? '◼' : '▶'}

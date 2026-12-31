@@ -16,7 +16,7 @@ interface LabeledFieldProps {
 export function LabeledField({ label, children }: LabeledFieldProps) {
   return (
     <label className="block space-y-2">
-      <span className="block text-[11px] font-semibold text-stone-500 tracking-[0.08em] uppercase">
+      <span className="block label">
         {label}
       </span>
       {children}

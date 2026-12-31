@@ -43,17 +43,9 @@ export default function RootPicker({ value, onChange, layout = 'wrap' }: RootPic
                 onChange(CHROMATIC_NOTES[prev]!)
               }
             }}
-            className={`
-              flex items-center justify-center rounded-lg text-sm font-semibold font-mono
-              transition-all duration-150 border
-              focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terra-500
-              focus-visible:ring-offset-2 focus-visible:ring-offset-stone-900
+            className={`key flex items-center justify-center text-sm
               ${layout === 'grid' ? 'w-full aspect-square' : 'w-11 h-11'}
-              ${isSelected
-                ? 'bg-terra-500 text-white border-terra-400'
-                : 'bg-stone-800 text-stone-400 border-stone-700 hover:border-stone-500 hover:text-stone-200'
-              }
-            `}
+              ${isSelected ? 'key-on key-down' : ''}`}
           >
             {note}
           </button>

@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from 'react'
-import { BrowserRouter, Routes, Route, NavLink, Link, Navigate } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, NavLink, Link, Navigate, useLocation } from 'react-router-dom'
 import { BarChart2, Guitar, Music2, Mic } from 'lucide-react'
 import Explorer from './pages/Explorer'
 import Songs from './pages/Songs'
@@ -21,10 +21,10 @@ const NAV_LINKS = [
 function LogoMark() {
   return (
     <svg width="26" height="26" viewBox="0 0 80 80" fill="none" aria-hidden="true">
-      <rect width="80" height="80" rx="18" fill="#cf6a44"/>
-      <rect x="20" y="14" width="6" height="52" rx="1.5" fill="#f5ead6"/>
-      <rect x="54" y="14" width="6" height="52" rx="1.5" fill="#f5ead6"/>
-      <circle cx="40" cy="40" r="7" fill="#f5ead6"/>
+      <rect width="80" height="80" rx="18" fill="#33685a"/>
+      <rect x="20" y="14" width="6" height="52" rx="1.5" fill="#ffffff"/>
+      <rect x="54" y="14" width="6" height="52" rx="1.5" fill="#ffffff"/>
+      <circle cx="40" cy="40" r="7" fill="#ffffff"/>
     </svg>
   )
 }
@@ -84,41 +84,52 @@ export default function App() {
 
   return (
     <BrowserRouter>
+      <Shell />
+    </BrowserRouter>
+  )
+}
+
+function Shell() {
+  // The landing page is its own menu: the guitar's strings.
+  const showNav = useLocation().pathname !== '/'
+
+  return (
+    <>
       {/* ── Skip to content (keyboard / screen-reader) ───────────────────── */}
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[200] focus:bg-stone-900 focus:text-terra-400 focus:text-sm focus:font-medium focus:px-4 focus:py-2 focus:rounded-lg focus:ring-2 focus:ring-terra-500 focus:outline-none"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[200] focus:bg-plate focus:text-ink focus:text-sm focus:font-medium focus:px-4 focus:py-2 focus:rounded-lg"
       >
         Skip to content
       </a>
 
-      <div className="h-screen bg-stone-900 text-stone-200 flex overflow-hidden">
+      <div className="h-screen h-[100dvh] bg-body text-ink flex overflow-hidden">
 
         {/* ── Desktop sidebar — hidden on mobile ──────────────────────────── */}
-        <aside className="hidden md:flex w-52 shrink-0 flex-col bg-stone-800 border-r border-stone-200/10 h-screen">
+        {showNav && <aside className="hidden md:flex w-52 shrink-0 flex-col bg-body border-r border-plate-line h-screen">
 
           {/* Logo */}
           <div className="px-5 pt-5 pb-3">
             <Link to="/" className="flex items-center gap-2.5 group">
               <LogoMark />
-              <span className="font-display font-bold text-stone-200 text-[20px] tracking-[-0.02em] group-hover:text-stone-100 transition-colors duration-150">
+              <span className="badge text-ink text-[22px]">
                 Bånd
               </span>
             </Link>
           </div>
 
           {/* Nav links */}
-          <nav className="flex flex-col gap-0.5 px-3 py-2 flex-1" aria-label="Main navigation">
+          <nav className="flex flex-col gap-1.5 px-3 py-2 flex-1" aria-label="Main navigation">
             {NAV_LINKS.map(({ to, label, end, Icon }) => (
               <NavLink
                 key={to}
                 to={to}
                 end={end}
                 className={({ isActive }) =>
-                  `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150 border ${
+                  `flex items-center gap-3 px-3 py-2.5 rounded-lg text-[15px] font-semibold ${
                     isActive
-                      ? 'bg-stone-700 text-stone-200 border-stone-200/20'
-                      : 'text-stone-400 hover:text-stone-200 hover:bg-stone-700/40 border-transparent'
+                      ? 'key key-on key-down'
+                      : 'text-ink hover:bg-body-deep'
                   }`
                 }
               >
@@ -135,22 +146,22 @@ export default function App() {
               end={false}
               aria-label="Sign in to your account"
               className={({ isActive }) =>
-                `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150 border ${
+                `flex items-center gap-3 px-3 py-2.5 rounded-lg text-[15px] font-semibold ${
                   isActive
-                    ? 'bg-stone-700 text-stone-200 border-stone-200/20'
-                    : 'text-stone-400 hover:text-stone-200 hover:bg-stone-700/40 border-transparent'
+                    ? 'key key-on key-down'
+                    : 'text-ink hover:bg-body-deep'
                 }`
               }
             >
               Sign in
             </NavLink>
           </div>
-          <p className="px-5 pb-4 text-xs text-stone-500 select-none">Made for guitarists</p>
-        </aside>
+          <p className="px-5 pb-4 text-[13px] text-ink-soft select-none">Made for guitarists</p>
+        </aside>}
 
         {/* ── Main content ────────────────────────────────────────────────── */}
-        <main id="main-content" className="flex-1 flex flex-col overflow-auto pb-16 md:pb-0 min-w-0">
-          <Suspense fallback={<div className="flex-1 bg-stone-900" />}>
+        <main id="main-content" className={`flex-1 flex flex-col overflow-auto min-w-0 ${showNav ? 'pb-16 md:pb-0' : ''}`}>
+          <Suspense fallback={<div className="flex-1" />}>
             <Routes>
               <Route path="/"             element={<Landing />} />
               <Route path="/songs"        element={<Songs />} />
@@ -167,8 +178,8 @@ export default function App() {
         </main>
 
         {/* ── Mobile bottom tab bar — hidden on desktop ───────────────────── */}
-        <nav
-          className="fixed bottom-0 inset-x-0 z-50 md:hidden bg-stone-800/95 backdrop-blur border-t border-stone-200/10"
+        {showNav && <nav
+          className="fixed bottom-0 inset-x-0 z-50 md:hidden bg-plate border-t border-plate-line"
           aria-label="Main navigation"
         >
           <div className="flex items-stretch">
@@ -179,22 +190,22 @@ export default function App() {
                 end={end}
                 className={({ isActive }) =>
                   `flex-1 flex flex-col items-center justify-center py-2 min-h-[44px] gap-0.5 transition-colors duration-150 ${
-                    isActive ? 'text-terra-400' : 'text-stone-500 active:text-stone-300'
+                    isActive ? 'bg-ink text-white' : 'text-ink-soft'
                   }`
                 }
               >
                 {({ isActive }) => (
                   <>
                     <Icon size={20} aria-hidden="true" strokeWidth={isActive ? 2.5 : 1.5} />
-                    <span className="text-[10px] leading-none font-medium">{label}</span>
+                    <span className="text-[11px] leading-none font-semibold">{label}</span>
                   </>
                 )}
               </NavLink>
             ))}
           </div>
-        </nav>
+        </nav>}
 
       </div>
-    </BrowserRouter>
+    </>
   )
 }

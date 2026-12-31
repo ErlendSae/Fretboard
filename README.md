@@ -6,8 +6,11 @@ Built for the player who knows their open chords but stalls when the conversatio
 
 ## What's inside
 
-Five practice modes:
+The landing page is a 3D Martin 000-15M standing upright, and its strings are the menu: each page hangs on one string. Drag to turn it round. Without WebGL it falls back to a picture, and the links work the same.
 
+Practice modes:
+
+- **Songs** — play along with the original Steely Dan recordings (embedded from YouTube). The neck holds one scale for as long as it fits the chords and shows each change in advance.
 - **Explorer** — pick a root and a scale; every position lights up across the neck. A backing track in the chosen key plays underneath, so you can hear what each note sounds like in context.
 - **Note Quiz** — the app calls out a note; you play it on your guitar; the mic listens and scores you.
 - **Scale Quiz** — a position lights up on the fretboard; you name the note.
@@ -23,7 +26,8 @@ Stats and preferences persist locally. Sign in (optional) to sync across devices
 - **Tailwind 3.4** with a custom warm palette (no off-system colors)
 - **React Router 7**
 - **Tone.js 15** for the backing track
-- **Web Audio API** for the Karplus–Strong plucked-string synth and mic pitch detection
+- **three.js** for the landing page guitar, loaded only there
+- **Web Audio API** for guitar notes (real steel-string samples, credited in `public/samples/guitar/CREDITS.txt`) and mic pitch detection
 - **Supabase** (optional) for cross-device sync
 
 ## Getting started
@@ -56,6 +60,7 @@ Without these, the app silently runs in local-only mode.
 npm run dev       # vite dev server
 npm run build     # tsc + vite build (must pass clean)
 npm run lint      # eslint
+npm run test      # vitest: checks every song's scales against its chords
 npm run preview   # serve the production build locally
 ```
 
@@ -71,17 +76,31 @@ Fretboard/
 │   ├── hooks/                   # useBackingTrack and friends
 │   ├── lib/                     # store, supabase client, types
 │   └── utils/                   # notes, scales, chords, audio, pitchDetection
-├── design/                      # canonical design system — tokens, type, UI kit
 ├── docs/                        # engineering reference (storage, browsers, launch QA)
-├── public/                      # static assets, OG image, favicon
+├── public/                      # static assets, samples, the guitar model, favicon
 └── supabase/                    # schema for the optional sync layer
 ```
 
 ## Design system
 
-The visual language lives in [`design/`](./design/README.md) — warm walnut surfaces, parchment ink, terracotta primary, honey-gold secondary. Tokens in [`design/colors_and_type.css`](./design/colors_and_type.css) are the single source of truth; the same values are mirrored into Tailwind via `tailwind.config.js`.
+A quiet, pale workbench with the instrument lying on it. The rosewood neck and the notes on it are the strongest thing on every page; everything else steps back.
 
-The fretboard's amber wood gradient is sacred and never used in chrome. The rest of the UI stays warm and recedes. Anti-reference: tabs websites — no yellow-on-black density, no clinical greys.
+| Part | Used for | Class or colour |
+|---|---|---|
+| Pale neutral bench | the page itself | `bg-body` |
+| Panel with a thin edge | cards and groups of controls | `.plate` |
+| Shallow recess | tracks and notices inside a panel | `.well` |
+| Keys that press down | every button | `.key`, `.key-signal`, `.key-on` |
+| Glass display | what the music is doing now | `.glass` |
+| Rosewood | the neck, and nothing else | `wood-*` |
+
+- Brown belongs to the neck. Never use it in the interface around it.
+- Deep green (`signal`) is the only accent: the main action, and scale changes.
+- Strong colour is reserved for notes: white (root), yellow (3rd and 5th), green (scale), red (outside the scale).
+- Selected keys turn black and stay pressed, so state never depends on colour alone.
+- One typeface, Archivo, at normal width.
+
+Colours live in `tailwind.config.js`, which replaces Tailwind's palette so off-theme colours don't compile. Materials live in `src/index.css`.
 
 ## Browser support
 

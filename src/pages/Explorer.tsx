@@ -69,8 +69,8 @@ export default function Explorer() {
   return (
     <NeckPageLayout
       title={<>
-        <span className="text-terra-400">{root}</span>{' '}
-        <span className="font-normal text-stone-400">{scale.name}</span>
+        {root}{' '}
+        <span className="font-semibold">{scale.name}</span>
       </>}
       controls={controls}
       footer={

@@ -1,238 +1,223 @@
-import { Link } from 'react-router-dom'
-import { Map, Mic, Music2 } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { Volume2, VolumeX } from 'lucide-react'
+import type { GuitarScene } from '../components/landing/guitarScene'
+import { playNote, preloadNotes } from '../utils/audio'
 
-// ─── Static fretboard preview ─────────────────────────────────────────────────
-// Represents ~5 frets / 6 strings. No audio, no React state.
-// Colors map directly to DESIGN_SYSTEM fretboard tokens.
+/** Each page hangs on one string: the outer two on either side of the neck. */
+const PAGES = [
+  { to: '/songs',   name: 'Songs',     text: 'Play along with the real record.',  string: 0, midi: 40, side: 'left',  top: 0 },
+  { to: '/explore', name: 'Explorer',  text: 'See any scale across the neck.',    string: 1, midi: 45, side: 'left',  top: 1 },
+  { to: '/quiz',    name: 'Note Quiz', text: 'Find the note. The mic checks it.', string: 4, midi: 59, side: 'right', top: 0 },
+  { to: '/stats',   name: 'Stats',     text: 'See how your practice adds up.',    string: 5, midi: 64, side: 'right', top: 1 },
+] as const
 
-const STRINGS = 6
-const FRETS = 5
-const STRING_HEIGHTS = [1, 1, 1.5, 1.5, 2, 2.5] // px, thinnest on top
-
-// A handful of note-marker positions [stringIndex, fretIndex, variant]
-const PREVIEW_DOTS: Array<[number, number, 'root' | 'scale' | 'chord']> = [
-  [4, 2, 'root'],
-  [3, 2, 'chord'],
-  [2, 2, 'scale'],
-  [1, 3, 'scale'],
-  [4, 4, 'chord'],
-  [5, 4, 'scale'],
-]
-
-const DOT_COLOR: Record<'root' | 'scale' | 'chord', string> = {
-  root:  '#f5ead6', // --ink-cream
-  scale: '#f0b89a', // --terra-200  scale tone / peach
-  chord: '#e8b15c', // --sun-400    chord tone / honey gold
-}
-
-function FretboardPreview() {
-  const W = 480
-  const H = 120
-  const paddingX = 32
-  const paddingY = 16
-  const fretW = (W - paddingX * 2) / FRETS
-  const stringH = (H - paddingY * 2) / (STRINGS - 1)
-  const nutX = paddingX
-
-  return (
-    <svg
-      viewBox={`0 0 ${W} ${H}`}
-      aria-hidden="true"
-      className="w-full max-w-xl"
-      style={{ filter: 'drop-shadow(0 8px 32px rgba(0,0,0,0.5))' }}
-    >
-      {/* Wood neck background */}
-      <defs>
-        <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%"   stopColor="#2c1404" /> {/* --wood-deep */}
-          <stop offset="50%"  stopColor="#5a2e10" /> {/* --wood-mid  */}
-          <stop offset="100%" stopColor="#2c1404" /> {/* --wood-deep */}
-        </linearGradient>
-        <clipPath id="neck-clip">
-          <rect x="0" y="0" width={W} height={H} rx="8" />
-        </clipPath>
-      </defs>
-
-      <rect x="0" y="0" width={W} height={H} rx="8" fill="url(#wood)" />
-
-      {/* Nut */}
-      <rect x={nutX - 4} y={paddingY - 2} width={5} height={H - paddingY * 2 + 4}
-        fill="#f5ead6" opacity="0.85" rx="1" clipPath="url(#neck-clip)" />
-
-      {/* Fret lines */}
-      {Array.from({ length: FRETS }, (_, i) => {
-        const x = paddingX + fretW * (i + 1)
-        return (
-          <line key={i} x1={x} y1={paddingY - 2} x2={x} y2={H - paddingY + 2}
-            stroke="#c89d5a" strokeOpacity="0.5" strokeWidth="1" /> /* --wood-fret */
-        )
-      })}
-
-      {/* Strings */}
-      {Array.from({ length: STRINGS }, (_, i) => {
-        const y = paddingY + stringH * i
-        return (
-          <line key={i} x1={nutX} y1={y} x2={W - paddingX / 2} y2={y}
-            stroke="#ead7b8" strokeOpacity="0.75" strokeWidth={STRING_HEIGHTS[i]} /> /* --wood-string */
-        )
-      })}
-
-      {/* Inlay dots at fret 3 */}
-      {[2, 4].map((si) => (
-        <circle key={si}
-          cx={paddingX + fretW * 2.5}
-          cy={paddingY + stringH * si}
-          r={3.5}
-          fill="#d4b88a" fillOpacity="0.3" /* --wood-inlay */
-        />
-      ))}
-
-      {/* Note markers */}
-      {PREVIEW_DOTS.map(([si, fi, variant], idx) => {
-        const cx = paddingX + fretW * fi - fretW / 2
-        const cy = paddingY + stringH * si
-        return (
-          <g key={idx}>
-            <circle cx={cx} cy={cy} r={9} fill={DOT_COLOR[variant]} opacity="0.92" />
-          </g>
-        )
-      })}
-    </svg>
-  )
-}
-
-// ─── Feature cards ────────────────────────────────────────────────────────────
-
-interface FeatureCardProps {
-  icon: React.ReactNode
-  label: string
-  description: string
-  to: string
-  delay: string
-}
-
-function FeatureCard({ icon, label, description, to, delay }: FeatureCardProps) {
-  return (
-    <Link
-      to={to}
-      className="group animate-fade-up bg-stone-800 border border-stone-200/10 rounded-[18px] px-6 py-6
-        flex flex-col gap-3 hover:border-stone-200/20 hover:bg-stone-800/80
-        transition-all duration-150 active:scale-95"
-      style={{ animationDelay: delay }}
-    >
-      <div className="text-stone-400 group-hover:text-stone-300 transition-colors duration-150">
-        {icon}
-      </div>
-      <div>
-        <p className="text-stone-200 font-semibold text-[15px] mb-1">{label}</p>
-        <p className="text-[14px] text-stone-400 leading-[1.55]">{description}</p>
-      </div>
-      <span className="text-[11px] text-terra-400 mt-auto">
-        Open &rarr;
-      </span>
-    </Link>
-  )
-}
-
-// ─── Page ─────────────────────────────────────────────────────────────────────
+const FLY_MS = 620
+const prefersStill = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+const isWide = () => window.matchMedia('(min-width: 768px)').matches
 
 export default function Landing() {
+  const navigate = useNavigate()
+  const stage = useRef<HTMLDivElement>(null)
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const scene = useRef<GuitarScene | null>(null)
+  const names = useRef<(HTMLSpanElement | null)[]>([])
+  const lines = useRef<(SVGLineElement | null)[]>([])
+  const ends = useRef<(SVGCircleElement | null)[]>([])
+  const svg = useRef<SVGSVGElement>(null)
+  const drag = useRef<{ x: number; startX: number; startY: number; moved: boolean } | null>(null)
+
+  const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading')
+  const [active, setActive] = useState<number | null>(null)
+  const [sound, setSound] = useState(false)
+  const [leaving, setLeaving] = useState(false)
+
+  // Ties each name to its string. Runs after every drawn frame, so it writes
+  // to the DOM directly instead of going through React.
+  const drawLines = useCallback(() => {
+    const s = scene.current, box = stage.current?.getBoundingClientRect()
+    if (!s || !box) return
+    if (svg.current) svg.current.style.opacity = String(s.facing())
+    PAGES.forEach((page, i) => {
+      const name = names.current[i]?.getBoundingClientRect()
+      const line = lines.current[i], end = ends.current[i]
+      if (!name || !line || !end) return
+      const y = name.top + name.height / 2 - box.top
+      const x = s.stringXAt(page.string, y)
+      if (x === null) return
+      const from = page.side === 'left' ? name.right - box.left + 10 : name.left - box.left - 10
+      line.setAttribute('x1', String(from))
+      line.setAttribute('x2', String(x))
+      line.setAttribute('y1', String(y))
+      line.setAttribute('y2', String(y))
+      end.setAttribute('cx', String(x))
+      end.setAttribute('cy', String(y))
+    })
+  }, [])
+
+  useEffect(() => {
+    let gone = false
+    import('../components/landing/guitarScene')
+      .then(({ createGuitarScene }) => {
+        if (gone || !canvas.current) return null
+        return createGuitarScene(canvas.current, {
+          insets: () => (isWide() ? { top: 36, bottom: 44 } : { top: 64, bottom: 100 }),
+          still: prefersStill(),
+          onFrame: drawLines,
+        })
+      })
+      .then((s) => {
+        if (!s) return
+        if (gone) { s.dispose(); return }
+        scene.current = s
+        setState('ready')
+      })
+      .catch((e: unknown) => {
+        console.warn('The 3D guitar could not start; showing a picture instead.', e)
+        if (!gone) setState('failed')
+      })
+    return () => {
+      gone = true
+      scene.current?.dispose()
+      scene.current = null
+    }
+  }, [drawLines])
+
+  /** Lights a page's string and plucks it, so moving across the strings strums them. */
+  const point = (i: number | null) => {
+    if (i === active || leaving) return
+    setActive(i)
+    scene.current?.setActive(i === null ? null : PAGES[i].string)
+    if (i !== null && sound) playNote(PAGES[i].midi)
+  }
+
+  const open = async (i: number) => {
+    if (leaving) return
+    point(i)
+    if (scene.current && !prefersStill()) {
+      setLeaving(true)
+      await scene.current.flyTo(PAGES[i].string, FLY_MS)
+    }
+    navigate(PAGES[i].to)
+  }
+
+  const pageAt = (e: React.PointerEvent) => {
+    const box = stage.current!.getBoundingClientRect()
+    const string = scene.current?.stringNear(e.clientX - box.left, e.clientY - box.top) ?? null
+    if (string === null) return null
+    // The two middle strings belong to whichever page string is closer.
+    const i = PAGES.findIndex((p) => p.string === (string === 2 ? 1 : string === 3 ? 4 : string))
+    return i < 0 ? null : i
+  }
+
   return (
-    <div className="min-h-screen flex flex-col">
+    <div ref={stage} className="relative flex-1 min-h-[560px] overflow-hidden select-none">
+      <canvas
+        ref={canvas}
+        aria-hidden="true"
+        className={`absolute inset-0 w-full h-full touch-none transition-opacity duration-700 ${state === 'ready' ? 'opacity-100' : 'opacity-0'}`}
+        style={{ cursor: active !== null ? 'pointer' : 'grab' }}
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId)
+          drag.current = { x: e.clientX, startX: e.clientX, startY: e.clientY, moved: false }
+          if (e.pointerType !== 'mouse') point(pageAt(e))
+        }}
+        onPointerMove={(e) => {
+          const d = drag.current
+          if (!d) {
+            scene.current?.lean((e.clientX / window.innerWidth) * 2 - 1)
+            point(pageAt(e))
+            return
+          }
+          if (!d.moved && Math.abs(e.clientX - d.startX) < 6) return
+          if (!d.moved) { d.moved = true; point(null) }
+          scene.current?.turn(e.clientX - d.x)
+          d.x = e.clientX
+        }}
+        onPointerUp={(e) => {
+          const d = drag.current
+          drag.current = null
+          scene.current?.release()
+          if (!d || d.moved || Math.abs(e.clientY - d.startY) > 10) return
+          const i = pageAt(e)
+          if (i !== null) void open(i)
+        }}
+        onPointerCancel={() => { drag.current = null; scene.current?.release(); point(null) }}
+        onPointerLeave={() => { if (!drag.current) point(null) }}
+      />
 
-      {/* ── Hero ─────────────────────────────────────────────────────────── */}
-      <section className="flex-1 flex flex-col items-center justify-center gap-10 px-6 py-20 text-center">
+      {state === 'failed' && (
+        <img
+          src="/models/martin.webp"
+          alt=""
+          className="absolute left-1/2 -translate-x-1/2 top-14 md:top-6 h-[calc(100%-180px)] md:h-[calc(100%-60px)] w-auto max-w-none pointer-events-none"
+        />
+      )}
 
-        <div className="animate-fade-up" style={{ animationDelay: '0ms' }}>
-          <FretboardPreview />
-        </div>
+      <div className={`absolute inset-0 pointer-events-none transition-opacity duration-300 ${leaving ? 'opacity-0' : ''}`}>
+        <svg ref={svg} aria-hidden="true" className={`absolute inset-0 w-full h-full ${state === 'ready' ? '' : 'invisible'}`}>
+          {PAGES.map((p, i) => (
+            <g key={p.to} className={active === i ? 'text-ink' : 'text-ink-soft'}>
+              <line ref={(el) => { lines.current[i] = el }} stroke="currentColor" strokeWidth={active === i ? 2 : 1} />
+              <circle ref={(el) => { ends.current[i] = el }} r={active === i ? 5 : 3.5} className="fill-note-chord stroke-ink" strokeWidth="1.5" />
+            </g>
+          ))}
+        </svg>
 
-        <div className="animate-fade-up space-y-5 max-w-[760px]" style={{ animationDelay: '80ms' }}>
-          <h1
-            className="font-display font-bold text-stone-200 leading-[1.02] tracking-[-0.035em]"
-            style={{ fontSize: 'clamp(3rem, 8vw, 6rem)', fontVariationSettings: '"opsz" 144' }}
+        <header className="absolute top-0 inset-x-0 flex items-center justify-between px-5 md:px-8 pt-4 md:pt-6">
+          <h1 className="badge text-[22px]">Bånd</h1>
+          <Link to="/auth" className="pointer-events-auto text-[15px] font-semibold px-3 py-2 -mr-3 rounded-lg hover:bg-body-deep">Sign in</Link>
+        </header>
+
+        <nav aria-label="Main navigation">
+          {PAGES.map((p, i) => (
+            <Link
+              key={p.to}
+              to={p.to}
+              onClick={(e) => {
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+                e.preventDefault()
+                void open(i)
+              }}
+              onPointerEnter={() => point(i)}
+              onPointerLeave={() => point(null)}
+              onFocus={() => point(i)}
+              onBlur={() => point(null)}
+              className={`pointer-events-auto absolute block rounded-lg p-2 md:p-3 md:w-[250px] ${
+                p.side === 'left'
+                  ? 'right-[calc(50%+58px)] md:right-[calc(50%+min(15vw,210px))] text-right'
+                  : 'left-[calc(50%+58px)] md:left-[calc(50%+min(15vw,210px))]'
+              } ${p.top === 0 ? 'top-[21%] md:top-[19%]' : 'top-[32%] md:top-[34%]'}`}
+            >
+              <span
+                ref={(el) => { names.current[i] = el }}
+                className={`badge inline-block whitespace-nowrap text-[22px] md:text-[clamp(28px,3vw,42px)] leading-[1.1] ${active === i ? 'underline decoration-2 underline-offset-[6px]' : ''}`}
+              >
+                {p.name}
+              </span>
+              <span className="hidden md:block mt-1.5 text-[15px] leading-snug text-ink-soft">{p.text}</span>
+            </Link>
+          ))}
+        </nav>
+
+        <div className="absolute bottom-0 inset-x-0 px-5 md:px-8 pb-5 md:pb-8 flex justify-end">
+          <button
+            type="button"
+            aria-pressed={sound}
+            onClick={() => {
+              if (!sound) {
+                preloadNotes(PAGES.map((p) => p.midi))
+                playNote(PAGES[0].midi)
+              }
+              setSound(!sound)
+            }}
+            className={`key pointer-events-auto shrink-0 flex items-center gap-2 px-3.5 py-2.5 text-sm ${sound ? 'key-on key-down' : ''}`}
           >
-            Learn the neck.
-          </h1>
-          <p
-            className="font-display font-normal text-stone-300 leading-[1.55] max-w-[560px] mx-auto"
-            style={{ fontSize: '17px', fontVariationSettings: '"opsz" 18', letterSpacing: '-0.005em' }}
-          >
-            Play over real songs, learn the neck, and train your ear — for guitarists who want to stop guessing.
-          </p>
+            {sound ? <Volume2 size={18} aria-hidden="true" /> : <VolumeX size={18} aria-hidden="true" />}
+            Sound
+          </button>
         </div>
-
-        <div
-          className="animate-fade-up flex flex-wrap justify-center gap-3"
-          style={{ animationDelay: '160ms' }}
-        >
-          <Link
-            to="/songs"
-            className="animate-pulse-terra bg-terra-500 hover:bg-terra-400 active:bg-terra-600 active:scale-95
-              text-stone-200 font-bold px-8 py-3.5 rounded-[14px] transition-all duration-150"
-          >
-            Play over a song
-          </Link>
-          <Link
-            to="/quiz"
-            className="bg-stone-700 hover:bg-stone-700/80 active:scale-95 text-stone-300
-              font-semibold px-8 py-3.5 rounded-[10px] transition-all duration-150
-              border border-stone-200/20 hover:border-stone-200/30"
-          >
-            Train your ear
-          </Link>
-        </div>
-
-      </section>
-
-      {/* ── Feature blocks ───────────────────────────────────────────────── */}
-      <section className="px-6 pb-16 max-w-4xl mx-auto w-full">
-        <p
-          className="animate-fade-up text-[11px] font-semibold text-stone-500 tracking-[0.12em] uppercase mb-6 text-center"
-          style={{ animationDelay: '200ms' }}
-        >
-          Practice modes
-        </p>
-
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <FeatureCard
-            icon={<Music2 size={20} strokeWidth={1.5} />}
-            label="Songs"
-            description="Play over real changes. Pick a song, the band loops its progression, and the neck shows what fits over the chord you're on."
-            to="/songs"
-            delay="240ms"
-          />
-          <FeatureCard
-            icon={<Map size={20} strokeWidth={1.5} />}
-            label="Explorer"
-            description="Visualize any scale across the full fretboard. Pick a key and a scale, and see every position at once."
-            to="/explore"
-            delay="300ms"
-          />
-          <FeatureCard
-            icon={<Mic size={20} strokeWidth={1.5} />}
-            label="Note Quiz"
-            description="Train your ear. The app calls a note — you find it on your guitar, the mic checks the pitch."
-            to="/quiz"
-            delay="360ms"
-          />
-        </div>
-      </section>
-
-      {/* ── Footer ───────────────────────────────────────────────────────── */}
-      <footer className="border-t border-stone-800 px-6 py-5 flex items-center justify-between gap-4 flex-wrap">
-        <span className="text-stone-600 text-sm font-medium select-none">Bånd</span>
-        <span className="text-stone-600 text-sm">Made for guitarists</span>
-        <a
-          href="https://github.com/erlendsaeveraas/fretboardApp"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-stone-600 text-sm hover:text-stone-400 transition-colors duration-150"
-        >
-          Source &rarr;
-        </a>
-      </footer>
-
+      </div>
     </div>
   )
 }

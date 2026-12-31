@@ -10,7 +10,7 @@ export function PrimaryButton({ size = 'standard', className, ref, ...props }: P
   return (
     <button
       ref={ref}
-      className={`bg-terra-500 hover:bg-terra-400 active:bg-terra-600 active:scale-95 text-stone-200 font-bold ${padding} rounded-[14px] transition-all duration-150 ${className ?? ''}`}
+      className={`key key-signal ${padding} ${className ?? ''}`}
       {...props}
     />
   )

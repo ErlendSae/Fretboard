@@ -5,7 +5,7 @@ type GhostButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement>
 export function GhostButton({ className, ...props }: GhostButtonProps) {
   return (
     <button
-      className={`text-xs text-stone-500 hover:text-stone-300 transition-colors duration-150 px-2 py-1 ${className ?? ''}`}
+      className={`text-sm font-medium text-ink-soft underline underline-offset-2 hover:text-ink disabled:opacity-50 px-2 py-1 ${className ?? ''}`}
       {...props}
     />
   )

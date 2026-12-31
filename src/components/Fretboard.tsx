@@ -27,7 +27,7 @@ interface FretboardProps {
 const FRET_WIDTH = 68   // px per fret column
 const STRING_GAP = 36   // px between strings
 const NECK_PADDING_V = 24 // top/bottom padding inside neck
-const MARKER_SIZE = 26
+const MARKER_SIZE = 28
 
 export default function Fretboard({ markers = [], onFretClick, clickableStrings }: FretboardProps) {
   const neckHeight = (NUM_STRINGS - 1) * STRING_GAP + NECK_PADDING_V * 2
@@ -39,7 +39,7 @@ export default function Fretboard({ markers = [], onFretClick, clickableStrings 
     markerMap.set(`${m.stringIndex}-${m.fret}`, m)
   }
 
-  const STRING_LABEL_WIDTH = 24 // px reserved left of nut for string name labels
+  const STRING_LABEL_WIDTH = 40 // px left of the nut: string names, then room for open-string markers
 
   return (
     <div
@@ -49,7 +49,7 @@ export default function Fretboard({ markers = [], onFretClick, clickableStrings 
       {/* Right-edge fade — mobile only, hints that the fretboard scrolls horizontally */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0 right-0 w-12 bg-gradient-to-l from-stone-900 to-transparent md:hidden z-10"
+        className="pointer-events-none absolute inset-y-0 right-0 w-12 bg-gradient-to-l from-body to-transparent md:hidden z-10"
       />
       {/* Outer wrapper adds left room for string name labels */}
       <div className="relative inline-block" style={{ paddingLeft: STRING_LABEL_WIDTH }}>
@@ -58,10 +58,10 @@ export default function Fretboard({ markers = [], onFretClick, clickableStrings 
       {Array.from({ length: NUM_STRINGS }, (_, s) => (
         <div
           key={s}
-          className="absolute text-xs text-stone-400/50 font-mono font-medium flex items-center justify-end"
+          className="absolute text-sm text-ink font-bold flex items-center justify-end"
           style={{
             left: 0,
-            width: STRING_LABEL_WIDTH - 4,
+            width: 16,
             top: NECK_PADDING_V + (NUM_STRINGS - 1 - s) * STRING_GAP - 7,
           }}
         >
@@ -70,14 +70,14 @@ export default function Fretboard({ markers = [], onFretClick, clickableStrings 
       ))}
 
       <div
-        className="relative rounded-xl border border-[#784018]/50 shadow-2xl shadow-black/60 select-none"
+        className="relative rounded-xl border border-wood-edge shadow-[0_6px_14px_-2px_rgb(18_23_21/0.55)] select-none"
         style={{ width: neckWidth, height: neckHeight, background: 'linear-gradient(to bottom, var(--wood-deep), var(--wood-mid), var(--wood-deep))' }}
       >
         {/* Fret lines */}
         {Array.from({ length: NUM_FRETS + 1 }, (_, f) => (
           <div
             key={f}
-            className={`absolute top-0 bottom-0 ${f === 0 ? 'w-[5px] bg-[#ead7b8]/90' : 'w-px bg-[#c89d5a]/85'}`}
+            className={`absolute top-0 bottom-0 ${f === 0 ? 'w-[5px] bg-wood-bone' : 'w-px bg-wood-fret/85'}`}
             style={{ left: f * FRET_WIDTH }}
           />
         ))}
@@ -90,7 +90,7 @@ export default function Fretboard({ markers = [], onFretClick, clickableStrings 
           return (
             <div
               key={s}
-              className="absolute left-0 right-0 bg-[#ead7b8]/85"
+              className="absolute left-0 right-0 bg-wood-bone/85"
               style={{ top: y, height: Math.max(0.8, thickness) }}
             />
           )
@@ -104,38 +104,20 @@ export default function Fretboard({ markers = [], onFretClick, clickableStrings 
             // Double dot at 12th fret
             <div key={fret}>
               <div
-                className="absolute w-2.5 h-2.5 rounded-full bg-[#d4b88a]/45"
+                className="absolute w-2.5 h-2.5 rounded-full bg-wood-inlay/60"
                 style={{ left: x - 5, top: midY - STRING_GAP - 5 }}
               />
               <div
-                className="absolute w-2.5 h-2.5 rounded-full bg-[#d4b88a]/45"
+                className="absolute w-2.5 h-2.5 rounded-full bg-wood-inlay/60"
                 style={{ left: x - 5, top: midY + STRING_GAP - 5 }}
               />
             </div>
           ) : (
             <div
               key={fret}
-              className="absolute w-2.5 h-2.5 rounded-full bg-[#d4b88a]/45"
+              className="absolute w-2.5 h-2.5 rounded-full bg-wood-inlay/60"
               style={{ left: x - 5, top: midY - 5 }}
             />
-          )
-        })}
-
-        {/* Fret number labels */}
-        {Array.from({ length: NUM_FRETS }, (_, i) => {
-          const fret = i + 1
-          return (
-            <div
-              key={fret}
-              className="absolute text-xs text-stone-500/50 font-mono"
-              style={{
-                left: (fret - 0.5) * FRET_WIDTH,
-                bottom: 2,
-                transform: 'translateX(-50%)',
-              }}
-            >
-              {fret}
-            </div>
           )
         })}
 
@@ -178,14 +160,18 @@ export default function Fretboard({ markers = [], onFretClick, clickableStrings 
         )}
       </div>
 
-      {/* Open string label aligned with fret 0 column */}
-      <div className="flex mt-1">
-        <div
-          className="text-xs text-stone-600/70 font-mono text-center"
-          style={{ width: FRET_WIDTH }}
-        >
-          open
-        </div>
+      {/* Fret numbers sit below the neck, where no marker can cover them. */}
+      <div className="relative h-6 mt-1.5" aria-hidden="true">
+        {Array.from({ length: NUM_FRETS + 1 }, (_, fret) => (
+          <div
+            key={fret}
+            className={`absolute -translate-x-1/2 text-[13px] tabular-nums text-ink
+              ${(FRET_MARKERS as readonly number[]).includes(fret) ? 'font-extrabold' : 'font-medium'}`}
+            style={{ left: fret === 0 ? 0 : (fret - 0.5) * FRET_WIDTH }}
+          >
+            {fret === 0 ? 'Open' : fret}
+          </div>
+        ))}
       </div>
 
       </div>{/* end string-label gutter wrapper */}

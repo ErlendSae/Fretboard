@@ -17,7 +17,7 @@ export function SegmentedControl<T extends string>({
     <div
       role="radiogroup"
       aria-label={ariaLabel}
-      className={`flex rounded-lg overflow-hidden border border-stone-200/10 text-sm font-medium
+      className={`well flex gap-1 p-1 text-sm
         ${fullWidth ? 'w-full' : ''} ${disabled ? 'opacity-50' : ''}`}
     >
       {options.map(opt => {
@@ -29,12 +29,11 @@ export function SegmentedControl<T extends string>({
             aria-checked={isActive}
             disabled={disabled}
             onClick={() => onChange(opt.value)}
-            className={`flex-1 px-4 py-2 transition-colors duration-150 active:scale-95
+            className={`flex-1 min-w-0 px-1.5 py-1.5 rounded-md font-semibold transition-colors duration-100
               disabled:pointer-events-none
-              focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-terra-500
               ${isActive
-                ? 'bg-terra-500 text-stone-200'
-                : 'bg-stone-800 text-stone-400 hover:text-stone-200'
+                ? 'bg-ink text-white'
+                : 'text-ink-soft hover:bg-plate hover:text-ink'
               }`}
           >
             {opt.label}

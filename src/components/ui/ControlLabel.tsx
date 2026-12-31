@@ -2,7 +2,7 @@ import React from 'react'
 
 interface ControlLabelProps { children: React.ReactNode; htmlFor?: string }
 
-const CLASS = 'text-[11px] font-semibold text-stone-500 tracking-[0.08em] uppercase'
+const CLASS = 'label'
 
 export function ControlLabel({ children, htmlFor }: ControlLabelProps) {
   // Without a target, a <label> points at nothing — emit a span instead so it

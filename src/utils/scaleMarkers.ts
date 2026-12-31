@@ -40,6 +40,10 @@ export interface ScaleMarkerOptions {
    * repainting the shape.
    */
   outsideNotes?: ReadonlySet<NoteName>
+  /** Scale notes to dim, because an outside note is standing in for them. */
+  mutedNotes?: ReadonlySet<NoteName>
+  /** Written names to show instead of the sharp-only ones, e.g. A# → "Bb". */
+  noteLabels?: ReadonlyMap<NoteName, string>
 }
 
 /**
@@ -47,7 +51,7 @@ export interface ScaleMarkerOptions {
  * Pure — no React, no module state.
  */
 export function buildScaleMarkers({
-  root, scale, fretRange, showDegrees, outsideNotes,
+  root, scale, fretRange, showDegrees, outsideNotes, mutedNotes, noteLabels,
 }: ScaleMarkerOptions): FretMarker[] {
   const scaleNotes = getScaleNotes(root, scale)
   const chordTones = chordToneNotes(root, scale)
@@ -73,7 +77,8 @@ export function buildScaleMarkers({
         stringIndex: s,
         fret: f,
         variant,
-        label: showDegrees ? DEGREE_LABELS[interval]! : undefined,
+        label: showDegrees ? DEGREE_LABELS[interval]! : noteLabels?.get(note),
+        muted: mutedNotes?.has(note),
       })
     }
   }

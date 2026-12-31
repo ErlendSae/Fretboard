@@ -255,10 +255,10 @@ export default function Quiz() {
 
   const resultDist = result?.semitoneDistance ?? null
   const resultColor =
-    resultDist === null ? 'border-stone-200/10 bg-stone-800/60 text-stone-300'
-    : resultDist === 0  ? 'border-sage-700/60 bg-sage-900/30 text-sage-300'
-    : resultDist <= 2   ? 'border-sun-700/60 bg-sun-900/30 text-sun-300'
-    : 'border-brick-800/60 bg-brick-900/30 text-brick-300'
+    resultDist === null ? 'border-plate-line bg-plate-well text-ink'
+    : resultDist === 0  ? 'border-good bg-good-wash text-good'
+    : resultDist <= 2   ? 'border-warn bg-warn-wash text-warn'
+    : 'border-bad bg-bad-wash text-bad'
 
   return (
     <PageWrapper>
@@ -274,35 +274,34 @@ export default function Quiz() {
         {/* IDLE */}
         {phase === 'idle' && (
           <div className="flex flex-col items-center gap-6 animate-fade-up">
-            <p className="text-stone-400 text-center leading-relaxed">
-              Press <strong className="text-stone-200">Start</strong> to get a note.
+            <p className="text-ink-soft text-center leading-relaxed">
+              Press <strong className="text-ink">Start</strong> to get a note.
               <br />
-              Find it on your guitar, then hit <strong className="text-stone-200">Check</strong>.
+              Find it on your guitar, then hit <strong className="text-ink">Check</strong>.
             </p>
             <PrimaryButton
               size="hero"
               onClick={startRound}
-              className="text-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-stone-800"
+              className="text-lg"
             >
               Start
             </PrimaryButton>
-            <p className="text-xs text-stone-500">Space · Enter — start</p>
+            <p className="text-xs text-ink-soft">Space · Enter — start</p>
           </div>
         )}
 
         {/* TARGET */}
         {phase === 'target' && (
           <div className="flex flex-col items-center gap-5 animate-fade-up">
-            <p className="text-xs text-stone-400 font-medium">Find this note</p>
-            <div className="text-8xl font-black text-stone-200 leading-none tracking-tight font-display">
+            <p className="text-xs text-ink-soft font-medium">Find this note</p>
+            <div className="text-8xl font-black text-ink leading-none tracking-tight badge">
               {target.note}
             </div>
             <div className="flex items-center gap-3 mt-1">
               <SecondaryButton
-                ghost
                 onClick={hearNote}
                 aria-label={`Hear note ${target.note}`}
-                className="flex items-center gap-1.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-400 focus-visible:ring-offset-2 focus-visible:ring-offset-stone-800"
+                className="flex items-center gap-1.5 text-sm"
               >
                 <svg aria-hidden="true" className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
                   <path d="M8 5v14l11-7z" />
@@ -311,24 +310,24 @@ export default function Quiz() {
               </SecondaryButton>
               <PrimaryButton
                 onClick={() => startListening(target)}
-                className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-stone-800"
+                className=""
               >
                 Check →
               </PrimaryButton>
             </div>
-            <p className="text-xs text-stone-500">Space · Enter — check</p>
+            <p className="text-xs text-ink-soft">Space · Enter — check</p>
           </div>
         )}
 
         {/* LISTENING */}
         {phase === 'listening' && (
           <div className="flex flex-col items-center gap-5 animate-fade-up">
-            <p className="text-xs text-stone-400 font-medium">Listening for</p>
-            <div className="text-8xl font-black text-stone-600 leading-none tracking-tight font-display">
+            <p className="text-xs text-ink-soft font-medium">Listening for</p>
+            <div className="text-8xl font-black text-ink leading-none tracking-tight badge">
               {target.note}
             </div>
-            <div aria-hidden="true" className="flex items-center gap-2 text-stone-500 text-sm -mt-1">
-              <span className="inline-block w-2.5 h-2.5 rounded-full bg-terra-500 animate-mic-pulse" />
+            <div aria-hidden="true" className="flex items-center gap-2 text-ink-soft text-sm -mt-1">
+              <span className="inline-block w-2.5 h-2.5 rounded-full bg-signal animate-mic-pulse" />
               Mic active…
             </div>
             <div
@@ -337,14 +336,14 @@ export default function Quiz() {
               aria-valuenow={Math.round(listenProgress * 100)}
               aria-valuemin={0}
               aria-valuemax={100}
-              className="w-64 h-2 bg-stone-700 rounded-full overflow-hidden"
+              className="well w-64 h-3 overflow-hidden"
             >
               <div
-                className="h-full bg-terra-400 rounded-full"
+                className="h-full bg-signal rounded-full"
                 style={{ width: `${listenProgress * 100}%`, transition: 'none' }}
               />
             </div>
-            <p className="text-xs text-stone-600">
+            <p className="text-xs text-ink-soft">
               {Math.ceil(LISTEN_SECS - listenProgress * LISTEN_SECS)}s remaining
             </p>
           </div>
@@ -354,9 +353,9 @@ export default function Quiz() {
         {phase === 'result' && (
           <div className="flex flex-col items-center gap-5 w-full animate-fade-up">
             {micError === 'denied' ? (
-              <div className="w-full rounded-xl border border-stone-200/10 bg-stone-800/60 px-5 py-4 space-y-3 text-center">
-                <p className="text-stone-200 font-semibold">Mic access was blocked</p>
-                <p className="text-stone-400 text-sm">Check that your browser has microphone permission for this site, then try again.</p>
+              <div className="w-full rounded-xl border border-plate-line bg-plate-well px-5 py-4 space-y-3 text-center">
+                <p className="text-ink font-semibold">Mic access was blocked</p>
+                <p className="text-ink-soft text-sm">Check that your browser has microphone permission for this site, then try again.</p>
                 <PrimaryButton
                   size="compact"
                   onClick={() => { setMicError(null); startListening(target) }}
@@ -371,17 +370,17 @@ export default function Quiz() {
                   <div className="text-sm space-y-1">
                     <p>
                       Target:{' '}
-                      <strong className="text-stone-200 text-base font-mono">{target.note}</strong>
+                      <strong className="text-ink text-base ">{target.note}</strong>
                     </p>
                     {result.detectedNote && (
                       <p>
                         You played:{' '}
-                        <strong className="text-stone-200 text-base font-mono">{result.detectedNote}</strong>
+                        <strong className="text-ink text-base ">{result.detectedNote}</strong>
                       </p>
                     )}
                     {result.detectedNote === null && (
-                      <div className="bg-stone-700/50 border border-stone-200/10 rounded-lg px-3 py-2">
-                        <p className="text-stone-300 text-sm">Nothing detected — try playing louder, or check mic permissions.</p>
+                      <div className="bg-plate border border-plate-line rounded-lg px-3 py-2">
+                        <p className="text-ink text-sm">Nothing detected — try playing louder, or check mic permissions.</p>
                       </div>
                     )}
                   </div>
@@ -391,7 +390,7 @@ export default function Quiz() {
                   <SecondaryButton
                     onClick={hearNote}
                     aria-label={`Hear note ${target.note}`}
-                    className="flex items-center gap-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-400 focus-visible:ring-offset-2 focus-visible:ring-offset-stone-800"
+                    className="flex items-center gap-2 text-sm"
                   >
                     <svg aria-hidden="true" className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
                       <path d="M8 5v14l11-7z" />
@@ -401,12 +400,12 @@ export default function Quiz() {
                   <PrimaryButton
                     size="compact"
                     onClick={startRound}
-                    className="text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-stone-800"
+                    className="text-sm"
                   >
                     Next note
                   </PrimaryButton>
                 </div>
-                <p className="text-xs text-stone-500">Space · Enter — next note</p>
+                <p className="text-xs text-ink-soft">Space · Enter — next note</p>
               </>
             )}
           </div>
@@ -417,19 +416,19 @@ export default function Quiz() {
       {(phase === 'listening' || phase === 'result') && (
         <div className="space-y-3 animate-fade-up">
           {phase === 'result' && (
-            <div className="flex items-center gap-4 text-xs text-stone-500">
+            <div className="flex items-center gap-4 text-xs text-ink-soft">
               <p>
                 All positions of{' '}
-                <span className="text-stone-200 font-semibold font-mono">{target.note}</span>:
+                <span className="text-ink font-semibold ">{target.note}</span>:
               </p>
               {result?.detectedNote && result.detectedNote !== target.note && (
                 <div className="flex items-center gap-3">
                   <div className="flex items-center gap-1.5">
-                    <div className="w-4 h-4 rounded-full bg-ember-400 ring-1 ring-ember-300/40" />
+                    <div className="w-4 h-4 rounded-full bg-note-chord border-[1.5px] border-ink" />
                     <span>Target ({target.note})</span>
                   </div>
                   <div className="flex items-center gap-1.5">
-                    <div className="w-4 h-4 rounded-full bg-brick-400 ring-1 ring-brick-200/40" />
+                    <div className="w-4 h-4 rounded-full bg-note-outside border-[1.5px] border-ink" />
                     <span>Detected ({result.detectedNote})</span>
                   </div>
                 </div>
@@ -437,7 +436,7 @@ export default function Quiz() {
             </div>
           )}
           {phase === 'listening' && (
-            <p className="text-xs text-stone-600">Reference fretboard — find the note and play it</p>
+            <p className="text-xs text-ink-soft">Reference fretboard — find the note and play it</p>
           )}
           <Fretboard markers={resultMarkers} />
         </div>
@@ -447,21 +446,21 @@ export default function Quiz() {
       {stats.total > 0 && (
         <div className="flex items-center gap-3 text-sm flex-wrap animate-fade-up">
           <StatBadge>
-            <span className="text-stone-400">
-              Attempts: <span className="text-stone-100 font-semibold">{stats.total}</span>
+            <span className="text-ink-soft">
+              Attempts: <span className="text-ink font-semibold">{stats.total}</span>
             </span>
-            <span className="text-stone-400">
+            <span className="text-ink-soft">
               Correct:{' '}
-              <span className="text-sage-400 font-semibold">{stats.correct}</span>
+              <span className="text-good font-semibold">{stats.correct}</span>
             </span>
             {accuracy !== null && (
-              <span className="text-stone-400">
+              <span className="text-ink-soft">
                 Accuracy:{' '}
                 <span
                   className={`font-semibold ${
-                    accuracy >= 80 ? 'text-sage-400'
-                    : accuracy >= 50 ? 'text-sun-400'
-                    : 'text-brick-400'
+                    accuracy >= 80 ? 'text-good'
+                    : accuracy >= 50 ? 'text-warn'
+                    : 'text-bad'
                   }`}
                 >
                   {accuracy}%
@@ -469,13 +468,13 @@ export default function Quiz() {
               </span>
             )}
             {stats.streak > 1 && (
-              <span className="text-stone-400">
-                Streak: <span className="text-terra-300 font-semibold">{stats.streak}</span>
+              <span className="text-ink-soft">
+                Streak: <span className="text-ink font-semibold">{stats.streak}</span>
               </span>
             )}
             {stats.bestStreak > 2 && (
-              <span className="text-stone-400">
-                Best: <span className="text-stone-100 font-semibold">{stats.bestStreak}</span>
+              <span className="text-ink-soft">
+                Best: <span className="text-ink font-semibold">{stats.bestStreak}</span>
               </span>
             )}
           </StatBadge>
@@ -488,7 +487,7 @@ export default function Quiz() {
       {/* Session summary modal */}
       {showSummary && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-stone-950/80 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/70"
           onClick={() => setShowSummary(false)}
           onKeyDown={(e) => { if (e.key === 'Escape') setShowSummary(false) }}
         >
@@ -496,16 +495,16 @@ export default function Quiz() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="summary-title"
-            className="bg-stone-800 border border-stone-700 rounded-2xl p-8 flex flex-col items-center gap-5 w-80 shadow-2xl"
+            className="plate p-8 flex flex-col items-center gap-5 w-80"
             onClick={(e) => e.stopPropagation()}
           >
-            <p id="summary-title" className="text-[11px] font-medium text-stone-400 tracking-wide">Session checkpoint</p>
-            <p className="text-5xl font-black text-stone-100 tabular-nums">{accuracy}%</p>
-            <div className="w-full bg-stone-700 rounded-lg px-4 py-3 flex justify-around tabular-nums text-sm">
-              <span className="text-stone-400">Correct: <span className="text-sage-400 font-semibold">{stats.correct}</span></span>
-              <span className="text-stone-400">Total: <span className="text-stone-100 font-semibold">{stats.total}</span></span>
+            <p id="summary-title" className="label">Session checkpoint</p>
+            <p className="text-5xl font-black text-ink tabular-nums">{accuracy}%</p>
+            <div className="well w-full px-4 py-3 flex justify-around tabular-nums text-sm">
+              <span className="text-ink-soft">Correct: <span className="text-good font-semibold">{stats.correct}</span></span>
+              <span className="text-ink-soft">Total: <span className="text-ink font-semibold">{stats.total}</span></span>
               {stats.bestStreak > 1 && (
-                <span className="text-stone-400">Best: <span className="text-terra-300 font-semibold">{stats.bestStreak}</span></span>
+                <span className="text-ink-soft">Best: <span className="text-ink font-semibold">{stats.bestStreak}</span></span>
               )}
             </div>
             <PrimaryButton

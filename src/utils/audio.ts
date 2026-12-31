@@ -1,95 +1,92 @@
 /**
- * Synthesizes a plucked guitar string sound using the Web Audio API.
- * Uses a Karplus–Strong-inspired approach: filtered noise burst → bandpass →
- * gain envelope with sharp attack and exponential decay.
+ * Plays single guitar notes from recordings of a steel-string acoustic
+ * (public/samples/guitar, credited there). A note between two recordings uses
+ * the nearest one, shifted by at most two semitones.
  */
 
-let audioCtx: AudioContext | null = null
+const SAMPLES: Record<number, string> = {
+  40: 'E2', 43: 'G2', 45: 'A2', 47: 'B2', 50: 'D3', 53: 'F3', 55: 'G3',
+  59: 'B3', 62: 'D4', 64: 'E4', 67: 'G4', 71: 'B4', 74: 'D5', 77: 'F5',
+}
+/** The recordings peak around 0.12, far below full scale. */
+const SAMPLE_GAIN = 4
+const FADE_S = 0.9
+const SAMPLED = Object.keys(SAMPLES).map(Number)
 
-function getCtx(): AudioContext {
-  if (!audioCtx) {
+let audioCtx: AudioContext | null = null
+let output: AudioNode | null = null
+const buffers = new Map<number, Promise<AudioBuffer>>()
+const ringing = new Map<number, GainNode>()
+
+function getCtx(): { ctx: AudioContext; out: AudioNode } {
+  if (!audioCtx || !output) {
     audioCtx = new AudioContext()
+    // Several strings can ring at once; this keeps them from clipping.
+    const limiter = audioCtx.createDynamicsCompressor()
+    limiter.threshold.value = -8
+    limiter.ratio.value = 8
+    limiter.attack.value = 0.004
+    limiter.connect(audioCtx.destination)
+    output = limiter
   }
-  if (audioCtx.state === 'suspended') {
-    void audioCtx.resume()
+  if (audioCtx.state === 'suspended') void audioCtx.resume()
+  return { ctx: audioCtx, out: output }
+}
+
+export const nearestSample = (midi: number) =>
+  SAMPLED.reduce((best, m) => (Math.abs(m - midi) < Math.abs(best - midi) ? m : best))
+
+function load(ctx: AudioContext, sample: number): Promise<AudioBuffer> {
+  let buffer = buffers.get(sample)
+  if (!buffer) {
+    buffer = fetch(`/samples/guitar/${SAMPLES[sample]}.mp3`)
+      .then((r) => {
+        if (!r.ok) throw new Error(`Guitar sample ${SAMPLES[sample]}: ${r.status}`)
+        return r.arrayBuffer()
+      })
+      .then((data) => ctx.decodeAudioData(data))
+    buffers.set(sample, buffer)
+    // A failed download may be retried on the next note.
+    buffer.catch(() => buffers.delete(sample))
   }
-  return audioCtx
+  return buffer
+}
+
+/** Fetches the recordings for these notes, so the first pluck isn't late. */
+export function preloadNotes(midis: number[]): void {
+  const { ctx } = getCtx()
+  for (const midi of midis) load(ctx, nearestSample(midi)).catch(() => {})
 }
 
 /**
- * Play a plucked note at the given MIDI pitch.
+ * Plucks a note.
  * @param midi MIDI note number (e.g. 40 = E2)
- * @param duration decay duration in seconds (default 2.5)
  */
-export function playNote(midi: number, duration = 2.5): void {
-  const ctx = getCtx()
-  const freq = 440 * Math.pow(2, (midi - 69) / 12)
-  const now = ctx.currentTime
-
-  // --- Oscillator blend (fundamental + slight overtone) ---
-  const osc1 = ctx.createOscillator()
-  osc1.type = 'sawtooth'
-  osc1.frequency.value = freq
-
-  const osc2 = ctx.createOscillator()
-  osc2.type = 'square'
-  osc2.frequency.value = freq * 2
-
-  // Noise burst for the attack transient
-  const bufferSize = Math.floor(ctx.sampleRate * 0.05)
-  const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate)
-  const data = noiseBuffer.getChannelData(0)
-  for (let i = 0; i < bufferSize; i++) {
-    data[i] = (Math.random() * 2 - 1) * 0.6
-  }
-  const noise = ctx.createBufferSource()
-  noise.buffer = noiseBuffer
-
-  // Low-pass filter to shape the noise into a body thump
-  const noiseFilter = ctx.createBiquadFilter()
-  noiseFilter.type = 'lowpass'
-  noiseFilter.frequency.value = freq * 3
-  noiseFilter.Q.value = 1
-
-  // Main bandpass filter to reinforce the pitch
-  const bandpass = ctx.createBiquadFilter()
-  bandpass.type = 'bandpass'
-  bandpass.frequency.value = freq
-  bandpass.Q.value = 8
-
-  // Master gain envelope
-  const masterGain = ctx.createGain()
-  masterGain.gain.setValueAtTime(0.001, now)
-  masterGain.gain.exponentialRampToValueAtTime(0.7, now + 0.005) // sharp attack
-  masterGain.gain.exponentialRampToValueAtTime(0.001, now + duration)
-
-  // Noise gain (short transient only)
-  const noiseGain = ctx.createGain()
-  noiseGain.gain.setValueAtTime(1, now)
-  noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.08)
-
-  // Osc2 (overtone) is quieter
-  const osc2Gain = ctx.createGain()
-  osc2Gain.gain.value = 0.15
-
-  // Routing
-  noise.connect(noiseFilter)
-  noiseFilter.connect(noiseGain)
-  noiseGain.connect(masterGain)
-
-  osc1.connect(bandpass)
-  osc2.connect(osc2Gain)
-  osc2Gain.connect(bandpass)
-  bandpass.connect(masterGain)
-
-  masterGain.connect(ctx.destination)
-
-  // Start / stop
-  osc1.start(now)
-  osc2.start(now)
-  noise.start(now)
-
-  osc1.stop(now + duration + 0.1)
-  osc2.stop(now + duration + 0.1)
-  // noise buffer source stops automatically after buffer ends
+export function playNote(midi: number): void {
+  const { ctx, out } = getCtx()
+  const sample = nearestSample(midi)
+  load(ctx, sample)
+    .then((buffer) => {
+      const now = ctx.currentTime
+      // Plucking a ringing string stops its old note first.
+      const old = ringing.get(midi)?.gain
+      old?.cancelScheduledValues(now)
+      old?.setTargetAtTime(0, now, 0.015)
+      const source = ctx.createBufferSource()
+      source.buffer = buffer
+      source.playbackRate.value = 2 ** ((midi - sample) / 12)
+      const gain = ctx.createGain()
+      gain.gain.value = SAMPLE_GAIN
+      // The recordings stop while low notes still ring, so fade the end out.
+      const length = buffer.duration / source.playbackRate.value
+      gain.gain.setTargetAtTime(0, now + length - FADE_S, FADE_S / 5)
+      source.connect(gain).connect(out)
+      ringing.set(midi, gain)
+      source.onended = () => {
+        gain.disconnect()
+        if (ringing.get(midi) === gain) ringing.delete(midi)
+      }
+      source.start(now)
+    })
+    .catch((e: unknown) => console.warn('Could not play the note.', e))
 }

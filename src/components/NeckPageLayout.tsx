@@ -33,7 +33,7 @@ export default function NeckPageLayout({
     <div className="flex h-full">
 
       {/* ── Sidebar — desktop only ──────────────────────────────────────────── */}
-      <aside className="hidden md:flex w-52 shrink-0 border-r border-stone-200/10 bg-stone-900/60 flex-col px-4 py-6">
+      <aside className="plate hidden md:flex w-60 shrink-0 self-start m-4 mr-0 gap-6 flex-col p-4">
         <div className="flex-1 overflow-y-auto space-y-6 pr-1">{controls}</div>
         {footer}
       </aside>
@@ -43,10 +43,10 @@ export default function NeckPageLayout({
           button, which sits above the bottom tab bar. */}
       <div className="flex-1 min-w-0 overflow-auto px-4 sm:px-6 pt-4 sm:pt-6 pb-20 md:pb-6 space-y-4 sm:space-y-6">
         <div className="animate-fade-up">
-          <h1 className="font-display font-semibold text-stone-200 text-[2.375rem] leading-[1.05] tracking-[-0.02em]">
+          <h1 className="badge text-ink text-[2.375rem] leading-[1.05]">
             {title}
           </h1>
-          {subtitle && <p className="text-stone-400 text-sm mt-2">{subtitle}</p>}
+          {subtitle && <p className="text-ink-soft text-base mt-2">{subtitle}</p>}
         </div>
         {children}
       </div>
@@ -55,12 +55,7 @@ export default function NeckPageLayout({
       <button
         onClick={() => setSheetOpen(true)}
         aria-label="Open controls"
-        // Floats over the page content, so it needs a shadow and an opaque fill
-        // to read as "above" rather than colliding with the cards underneath.
-        className="fixed bottom-[4.5rem] left-4 z-40 md:hidden flex items-center gap-1.5
-          bg-stone-950/95 backdrop-blur border border-stone-200/20 text-stone-200 text-sm px-3.5 py-2 rounded-full
-          shadow-lg shadow-black/60
-          active:scale-95 transition-transform duration-100"
+        className="key fixed bottom-[5rem] left-4 z-40 md:hidden flex items-center gap-1.5 text-sm px-3.5 py-2"
       >
         <SlidersHorizontal size={14} strokeWidth={1.5} aria-hidden="true" />
         Controls
@@ -69,7 +64,7 @@ export default function NeckPageLayout({
       {/* ── Mobile: bottom sheet backdrop ───────────────────────────────────── */}
       {sheetOpen && (
         <div
-          className="fixed inset-0 bg-black/50 z-30 md:hidden"
+          className="fixed inset-0 bg-ink/60 z-30 md:hidden"
           aria-hidden="true"
           onClick={() => setSheetOpen(false)}
         />
@@ -80,19 +75,19 @@ export default function NeckPageLayout({
         role="dialog"
         aria-modal="true"
         aria-label={sheetLabel}
-        className={`fixed inset-x-0 bottom-0 z-40 md:hidden bg-stone-950 border-t border-stone-200/10
+        className={`fixed inset-x-0 bottom-0 z-40 md:hidden bg-plate border-t border-plate-line
           rounded-t-2xl px-4 pt-4 pb-8 overflow-y-auto max-h-[70vh]
           transition-transform duration-300 ease-out
           ${sheetOpen ? 'translate-y-0' : 'translate-y-full'}`}
       >
         {/* Drag handle */}
-        <div className="w-10 h-1 bg-stone-700 rounded-full mx-auto mb-4" aria-hidden="true" />
+        <div className="w-10 h-1 bg-plate-line rounded-full mx-auto mb-4" aria-hidden="true" />
 
         {/* Close button — accessible fallback for the backdrop tap */}
         <button
           onClick={() => setSheetOpen(false)}
           aria-label="Close controls"
-          className="absolute top-3 right-4 text-stone-500 hover:text-stone-300 active:text-stone-200
+          className="absolute top-3 right-4 text-ink
             p-1 transition-colors duration-150 min-h-[44px] min-w-[44px] flex items-center justify-center"
         >
           <span aria-hidden="true" className="text-lg leading-none">×</span>
